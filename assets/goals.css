@@ -1,0 +1,25 @@
+.gwrap { max-width: 980px; margin: 0 auto; padding: 22px 18px 120px; }
+.ghead { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.ghead img { width: 54px; }
+.ghead h1 { margin: 0; font: 900 clamp(24px, 3vw, 32px)/1.2 var(--display); }
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .guide { grid-template-columns: 1fr; } }
+.guide ul { margin: 6px 0 0; padding-inline-start: 18px; line-height: 1.9; }
+.band { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14.5px; }
+.band b { font-weight: 700; }
+.srow { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-m); padding: 14px 16px; display: grid; gap: 12px; }
+.srow.dirty { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.srow .who { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.srow .who b { font-size: 17px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.est { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+.lvl { padding: 1px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.lvl.low { background: var(--start-bg); color: var(--start-ink); }
+.lvl.ok { background: var(--ontrack-bg); color: var(--ontrack-ink); }
+.lvl.high { background: var(--behind-bg); color: var(--behind-ink); }
+.juz { display: flex; flex-wrap: wrap; gap: 4px; }
+.juz button { min-width: 38px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 3px 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.juz button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.savebar { position: fixed; inset-inline: 0; bottom: 0; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 12px 18px; display: flex; justify-content: center; gap: 12px; align-items: center; z-index: 10; }
+.span2 { grid-column: span 2; }
+@media (max-width: 520px) { .span2 { grid-column: auto; } }
