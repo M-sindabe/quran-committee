@@ -1,0 +1,131 @@
+/* =====================================================================
+   الزجاج السائل — على نهج أبل (Liquid Glass) بألوان هوية ريادة
+   طبقةٌ فوق app.css: خلفيةٌ ملوّنة هادئة تتنفّس، وفوقها أسطحٌ زجاجية
+   شفّافة تكسر الضوء: ضبابٌ وتشبّعٌ خلفها، وحافةٌ لامعة في أعلاها،
+   وشريطٌ علويٌّ عائمٌ على هيئة كبسولة كشريط تبويبات iOS.
+   ===================================================================== */
+
+:root {
+  --g-bg: #E6EDF5;
+  --g-fill: rgba(255, 255, 255, .40);
+  --g-fill-2: rgba(255, 255, 255, .60);
+  --g-rim: rgba(255, 255, 255, .85);
+  --g-rim-soft: rgba(255, 255, 255, .35);
+  --g-edge: rgba(5, 47, 97, .10);
+  --g-shadow: 0 1px 1px rgba(5, 47, 97, .04), 0 12px 32px -14px rgba(5, 47, 97, .28);
+  --g-blur: blur(22px) saturate(185%);
+  --b1: rgba(1, 154, 151, .42);   /* تركوازي */
+  --b2: rgba(107, 48, 168, .30);  /* بنفسجي */
+  --b3: rgba(255, 160, 8, .32);   /* برتقالي */
+  --b4: rgba(60, 207, 198, .30);  /* تركوازي فاتح */
+}
+[data-theme="dark"] {
+  --g-bg: #021428;
+  --g-fill: rgba(12, 44, 82, .46);
+  --g-fill-2: rgba(16, 54, 98, .58);
+  --g-rim: rgba(255, 255, 255, .22);
+  --g-rim-soft: rgba(255, 255, 255, .07);
+  --g-edge: rgba(255, 255, 255, .09);
+  --g-shadow: 0 1px 1px rgba(0, 0, 0, .25), 0 16px 40px -16px rgba(0, 0, 0, .65);
+  --b1: rgba(60, 207, 198, .26);
+  --b2: rgba(140, 80, 210, .28);
+  --b3: rgba(255, 160, 8, .14);
+  --b4: rgba(1, 154, 151, .16);
+}
+
+/* ---------- الخلفية: بقعٌ لونية تتحرّك ببطءٍ شديد، فيلتقطها الزجاج ---------- */
+body { background: var(--g-bg); }
+body::before {
+  content: ''; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(34vmax 30vmax at 18% 34%, var(--b1), transparent 68%),
+    radial-gradient(30vmax 28vmax at 84% 30%, var(--b2), transparent 68%),
+    radial-gradient(28vmax 26vmax at 70% 70%, var(--b3), transparent 68%),
+    radial-gradient(34vmax 30vmax at 30% 78%, var(--b4), transparent 68%);
+  animation: gDrift 38s ease-in-out infinite alternate;
+}
+@keyframes gDrift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3vmax, -2vmax, 0) rotate(8deg) scale(1.06); }
+  100% { transform: translate3d(-2vmax, 2vmax, 0) rotate(-6deg) scale(1.02); }
+}
+
+/* ---------- المادة الزجاجية ---------- */
+.card, .gate .card, .toast, .otp-eye, .icon-btn, .btn.ghost, .pick-card {
+  background: var(--g-fill);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge);
+  box-shadow: inset 0 1px 0 var(--g-rim), inset 0 -1px 0 var(--g-rim-soft), var(--g-shadow);
+}
+.card { border-radius: 22px; }
+
+/* الحافة اللامعة: خطُّ ضوءٍ مائل يلتفّ حول السطح كما في زجاج أبل */
+.card { position: relative; isolation: isolate; }
+.card:not(.grade-card)::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: linear-gradient(140deg, var(--g-rim) 0%, transparent 32%, transparent 64%, var(--g-rim-soft) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ---------- الشريط العلوي: كبسولةٌ عائمة ---------- */
+.top { background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 10px 14px 0; }
+.top-in {
+  border-radius: 24px; padding: 8px 10px 8px 16px;
+  background: var(--g-fill-2);
+  -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--g-edge);
+  box-shadow: inset 0 1px 0 var(--g-rim), inset 0 -1px 0 var(--g-rim-soft), 0 18px 40px -20px rgba(5, 47, 97, .35);
+}
+/* التبويب المختار: قطرةٌ زجاجية لا لونٌ مصمت */
+.nav a { transition: background .3s, color .3s, box-shadow .3s, transform .45s cubic-bezier(.3,1.6,.5,1); }
+.nav a:hover { background: color-mix(in srgb, var(--g-fill-2) 70%, transparent); }
+.nav a:active { transform: scale(.94); }
+.nav a[aria-current="page"] {
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.62));
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(5,47,97,.08), 0 6px 16px -8px rgba(5,47,97,.45);
+}
+[data-theme="dark"] .nav a[aria-current="page"] {
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 1px rgba(0,0,0,.25), 0 6px 18px -8px rgba(0,0,0,.8);
+}
+
+/* ---------- الشريط الترحيبي: زجاجٌ ملوّن بهوية ريادة ---------- */
+.home-hero {
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08), 0 24px 50px -24px rgba(5,47,97,.55);
+}
+.hh-kpis .hk {
+  background: rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+  border-radius: 18px;
+}
+
+/* ---------- بطاقات الحلقات ---------- */
+.grade-card { border-radius: 24px; }
+.grade-card:hover { box-shadow: inset 0 1px 0 var(--g-rim), 0 22px 44px -22px color-mix(in srgb, var(--gc) 70%, transparent); }
+
+/* ---------- الأزرار والحقول ---------- */
+.btn { border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 20px -12px color-mix(in srgb, var(--primary) 80%, transparent); }
+.icon-btn, .otp-eye { border-radius: 14px; }
+.input, select.input, textarea.input {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.otp-box { background: color-mix(in srgb, var(--surface) 55%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 var(--g-rim-soft); }
+
+/* عناصر داخل البطاقات تبقى بلا سطحٍ خاصّ */
+.gc-legend, .live-mini { background: transparent; box-shadow: none; border: 0; }
+
+/* الجداول داخل الزجاج: صفوفٌ شفّافة */
+.card table tr:hover td { background: color-mix(in srgb, var(--g-fill-2) 60%, transparent); }
+
+/* ---------- احترام تقليل الحركة والمتصفحات القديمة ---------- */
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .top-in, .gate .card { background: var(--surface); }
+}
