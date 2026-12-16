@@ -2,32 +2,66 @@ import { api, store } from './api.js';
 import { loadQuran, recInterval, wordsOf, merge, fmtN, fmt1 } from './quran.js';
 import { GRADES } from './config.js';
 import { todayISO, addDays } from './metrics.js';
-import { esc, $, $$, toast, countLabel } from './ui.js';
+import { esc, $, $$, toast, countLabel, themeToggle } from './ui.js';
+import { icon, tgPlay } from './tg-icons.js';
 
 // نطاق مقترح للبدء (أسطر جديدة في الجلسة) — يُعاير بعد أول تقريرين. الأصل في METHOD.md
 const BAND = { 2: [3, 6], 3: [4, 8], 4: [5, 10] };
 const SESSIONS_PER_WEEK = 5;
 const app = $('#app');
-let Q, me, students = [], goals = new Map(), code = store.get();
-const want = new URLSearchParams(location.search).get('student');
+// النسخة المستقلّة (مجلد ahdaf/): لكل حلقةٍ رابطها ورمزها، ولا صلة لها بلوحة اللجنة
+const SOLO = document.body.dataset.solo === '1';
+const BASE = SOLO ? '../' : '';
+const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
+const qs = new URLSearchParams(location.search);
+let H = SOLO ? +qs.get('h') || 0 : 0;
+const K = () => `qc.ahdaf.${H}`;
+const codeStore = SOLO
+  ? { get: () => { try { return localStorage.getItem(K()) || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem(K(), v); } catch {} }, clear: () => { try { localStorage.removeItem(K()); } catch {} } }
+  : store;
+let Q, me, students = [], goals = new Map(), code = '';
+const want = qs.get('student');
+const mark = () => `${BASE}assets/riyadah-mark${document.documentElement.dataset.theme === 'dark' ? '-dark' : ''}.svg`;
 
 async function boot() {
-  Q = await loadQuran();
+  Q ||= await loadQuran(BASE);
+  if (SOLO && !GRADES[H]) return picker();
+  code = codeStore.get();
   if (!code) return gate();
   try {
     const d = await api.formLoad(code);
-    me = d.me; students = d.students; goals = new Map(d.goals.map((g) => [g.student_id, g]));
+    if (SOLO && d.me.role === 'teacher' && d.me.grade !== H) {
+      codeStore.clear();
+      return gate(`هذا الرمز لحلقة ${GRADES[d.me.grade].name}، لا لحلقة ${GRADES[H].name}.`, d.me.grade);
+    }
+    me = d.me;
+    students = SOLO ? d.students.filter((s) => s.grade === H) : d.students;
+    goals = new Map(d.goals.map((g) => [g.student_id, g]));
     render();
-  } catch (e) { if (e.unauthorized) { store.clear(); return gate('هذا الرمز لا يفتح نموذج الأهداف.'); } gate('تعذّر الاتصال. أعد المحاولة.'); }
+  } catch (e) { if (e.unauthorized) { codeStore.clear(); return gate('هذا الرمز لا يفتح نموذج الأهداف.'); } gate('تعذّر الاتصال. أعد المحاولة.'); }
 }
 
-function gate(msg = '') {
-  app.innerHTML = `<div class="gate"><form class="card" id="gf"><img src="assets/riyadah-mark.svg" alt="شعار فريق ريادة">
-    <h1>نموذج أهداف الطلاب</h1><p class="muted" style="margin:0 0 18px">اكتب الرمز الذي أرسله إليك مسؤول اللجنة.</p>
+// اختيار الحلقة: أربع بطاقات، ولكلٍّ رابطٌ ثابت يحفظه معلّمها
+function picker() {
+  document.title = 'نموذج أهداف الطلاب — اللجنة القرآنية';
+  app.innerHTML = `<div class="gate"><div class="pick">
+    <img src="${mark()}" alt="شعار فريق ريادة">
+    <h1>نموذج أهداف الطلاب</h1><p class="muted">اختر حلقتك، ثم اكتب رمزك. لا يرى كل معلّمٍ إلا طلاب حلقته.</p>
+    <div class="pick-grid">${[1, 2, 3, 4].map((g) => `<a class="pick-card" href="?h=${g}" style="--gc: var(--g${g})">
+      <span class="pc-n">${GRADES[g].name}</span><b>حلقة ${GRADES[g].name}</b><small>${HEADS[g]}</small></a>`).join('')}</div></div></div>`;
+}
+
+function gate(msg = '', other = 0) {
+  const head = SOLO ? `<span class="pc-n" style="--gc: var(--g${H})">${GRADES[H].name}</span><h1>أهداف حلقة ${GRADES[H].name}</h1>
+    <p class="muted" style="margin:0 0 18px">${HEADS[H]}، اكتب الرمز الذي أرسله إليك مسؤول اللجنة.</p>`
+    : `<h1>نموذج أهداف الطلاب</h1><p class="muted" style="margin:0 0 18px">اكتب الرمز الذي أرسله إليك مسؤول اللجنة.</p>`;
+  const extra = SOLO ? `<p class="muted" style="margin:14px 0 0;font-size:14px;text-align:center">${other ? `<a href="?h=${other}">افتح حلقة ${GRADES[other].name}</a>، أو ` : ''}<a href="./">اختر حلقةً أخرى</a></p>` : '';
+  app.innerHTML = `<div class="gate"><form class="card" id="gf"><img src="${mark()}" alt="شعار فريق ريادة">
+    ${head}
     <div class="field"><label for="code">الرمز</label><input id="code" class="input code-input" required minlength="6" autocapitalize="characters" spellcheck="false"></div>
-    <p class="err">${esc(msg)}</p><button class="btn" style="width:100%">ادخل</button></form></div>`;
+    <p class="err">${esc(msg)}</p><button class="btn" style="width:100%">ادخل</button>${extra}</form></div>`;
   $('#code').focus();
-  $('#gf').onsubmit = (ev) => { ev.preventDefault(); code = $('#code').value.trim().toUpperCase(); store.set(code); boot(); };
+  $('#gf').onsubmit = (ev) => { ev.preventDefault(); codeStore.set($('#code').value.trim().toUpperCase()); boot(); };
 }
 
 const surahOpts = (sel) => Q.surahs.map((s, i) => `<option value="${i + 1}" ${sel == i + 1 ? 'selected' : ''}>${fmtN(i + 1)}. ${s.n}</option>`).join('');
@@ -37,10 +71,13 @@ function render() {
   let list = students;
   if (want) list = students.filter((s) => s.id == want);
   const grades = [...new Set(list.map((s) => s.grade))].sort();
-  const g = me.grade;
-  app.innerHTML = `<div class="gwrap">
-    <div class="ghead"><img src="assets/riyadah-mark.svg" alt=""><div><h1>أهداف ${g ? 'حلقة ' + GRADES[g].name : 'الطلاب'}</h1>
-      <div class="muted">${esc(me.label)}${admin ? '، <a href="index.html">العودة إلى اللوحة</a>' : ''}</div></div></div>
+  const g = SOLO ? H : me.grade;
+  if (SOLO) document.title = `أهداف حلقة ${GRADES[g].name} — اللجنة القرآنية`;
+  const tools = SOLO ? `<div class="gtools"><button class="icon-btn" id="theme" title="الوضع الداكن والفاتح" aria-label="بدّل الوضع">${icon('theme', { size: 18, sw: 2 })}</button>
+      <button class="icon-btn" id="out" title="خروج" aria-label="خروج">${icon('out', { size: 18, sw: 2 })}</button></div>` : '';
+  app.innerHTML = `<div class="gwrap"${SOLO ? ` style="--gc: var(--g${g})"` : ''}>
+    <div class="ghead${SOLO ? ' solo' : ''}"><img src="${mark()}" alt=""><div><h1>أهداف ${g ? 'حلقة ' + GRADES[g].name : 'الطلاب'}</h1>
+      <div class="muted">${SOLO ? `${HEADS[g]}، ${countLabel(list.length, ['طالب', 'طالبان', 'طلاب', 'طالبًا'])}` : esc(me.label)}${admin && !SOLO ? '، <a href="index.html">العودة إلى اللوحة</a>' : ''}</div></div>${tools}</div>
     ${guide(g)}
     ${list.length > 1 ? bulk(g) : ''}
     ${grades.map((gr) => `${grades.length > 1 ? `<h2 style="margin:26px 0 10px">حلقة ${GRADES[gr].name}</h2>` : '<div style="height:18px"></div>'}
@@ -50,6 +87,10 @@ function render() {
   $$('.srow').forEach(wireRow);
   $('#save').onclick = save;
   if ($('#bulk')) wireBulk();
+  if (SOLO) {
+    $('#theme').onclick = () => { themeToggle(); tgPlay($('#theme svg'), 'switch'); $('.ghead img').src = mark(); };
+    $('#out').onclick = () => { codeStore.clear(); location.href = './'; };
+  }
 }
 
 function guide(g) {
@@ -159,7 +200,7 @@ function wireRow(el) {
 
 function wireBulk() {
   const b = $('#bulk');
-  const grade = me.grade || 4;
+  const grade = (SOLO ? H : me.grade) || 4;
   $('[data-k="type"]', b).onclick = (ev) => {
     const x = ev.target.closest('button'); if (!x) return;
     $$('[data-k="type"] button', b).forEach((y) => y.setAttribute('aria-pressed', y === x));
@@ -213,7 +254,7 @@ async function save() {
   $('#save').disabled = true; $('#save').textContent = 'جارٍ الحفظ…';
   try {
     const r = await api.formSave(code, payload);
-    toast(`حُفظت أهداف ${countLabel(r.saved, ['طالب', 'طالبين', 'طلاب', 'طالبًا'])}، وظهرت في لوحة اللجنة`);
+    toast(`حُفظت أهداف ${countLabel(r.saved, ['طالب', 'طالبين', 'طلاب', 'طالبًا'])}، وصلت إلى لوحة اللجنة`);
     const d = await api.formLoad(code); goals = new Map(d.goals.map((g) => [g.student_id, g]));
     rows.forEach((el) => el.classList.remove('dirty'));
     $$('.srow').forEach((el) => { const g = goals.get(+el.dataset.id); $('.who span', el).textContent = g ? 'هدفه الحالي محفوظ' : 'لا هدف له بعد'; });

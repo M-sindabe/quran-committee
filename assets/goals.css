@@ -23,3 +23,20 @@
 .savebar { position: fixed; inset-inline: 0; bottom: 0; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 12px 18px; display: flex; justify-content: center; gap: 12px; align-items: center; z-index: 10; }
 .span2 { grid-column: span 2; }
 @media (max-width: 520px) { .span2 { grid-column: auto; } }
+
+/* ---------- النسخة المستقلّة: اختيار الحلقة ---------- */
+.pick { width: min(720px, 100%); text-align: center; }
+.pick img { width: 84px; margin: 0 auto 12px; display: block; }
+.pick h1 { font: 900 clamp(26px, 4vw, 34px)/1.2 var(--display); margin: 0 0 6px; }
+.pick > .muted { margin: 0 0 24px; }
+.pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (max-width: 520px) { .pick-grid { grid-template-columns: 1fr; } }
+.pick-card { display: grid; justify-items: start; gap: 4px; padding: 20px 20px 18px; border-radius: var(--r-l, 18px); background: var(--surface); border: 1px solid var(--line); border-inline-start: 5px solid var(--gc); color: var(--ink); text-decoration: none; text-align: start; transition: transform .45s cubic-bezier(.3,1.6,.5,1), box-shadow .25s, border-color .25s; }
+.pick-card:hover, .pick-card:focus-visible { transform: translateY(-4px); box-shadow: 0 18px 34px -18px color-mix(in srgb, var(--gc) 70%, transparent); border-color: var(--gc); }
+.pick-card:active { transform: scale(.97); transition-duration: .08s; }
+.pick-card b { font: 800 20px/1.3 var(--display); }
+.pick-card small { color: var(--ink-3); font-size: 14px; }
+.pc-n { display: inline-grid; place-items: center; min-width: 54px; height: 30px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: 14px; color: var(--gc); background: color-mix(in srgb, var(--gc) 14%, transparent); margin-bottom: 6px; }
+.gate .pc-n { margin-bottom: 10px; }
+.ghead.solo { border-bottom: 3px solid var(--gc); padding-bottom: 14px; }
+.ghead .gtools { margin-inline-start: auto; display: flex; gap: 8px; }
