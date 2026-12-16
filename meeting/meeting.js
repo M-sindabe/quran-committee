@@ -4,6 +4,7 @@ import { recPoints, todayISO } from '../js/metrics.js';
 import { GRADES } from '../js/config.js';
 import { esc, $, $$, fmtDateFull, fmtHijri, toast, themeToggle } from '../js/ui.js';
 import { icon, iconG, tgPlay } from '../js/tg-icons.js';
+import { codeField } from '../js/code-field.js';
 $('#snd').innerHTML = icon('sound', { size: 18, sw: 2 });
 $('#theme').innerHTML = icon('theme', { size: 18, sw: 2 });
 
@@ -227,7 +228,11 @@ function show(r, isNew) {
   if (r.listened != null || r.bag != null) autoCheck('points');
   if (!isNew) autoCheck('dup');
 }
-$('#admGo').onclick = () => { code = $('#adm').value.trim().toUpperCase(); store.set(code); connect(); };
+codeField($('#admHost'), {
+  label: 'رمز الدخول إلى اللوحة', button: 'اتصل', compact: true, autofocus: false,
+  verify: async (c) => { const me = await api.whoami(c); return me && ['admin', 'viewer', 'supervisor'].includes(me.role) ? { ok: true } : { ok: false, msg: 'الرمز غير صحيح.' }; },
+  onSuccess: (c) => { code = c; store.set(c); connect(); },
+});
 connect();
 
 // تجربة ذاتية: الصفحة ترسل كما يرسل الجسر (الرمز لا يُحفظ)

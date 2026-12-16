@@ -4,6 +4,7 @@ import { GRADES } from './config.js';
 import { todayISO, addDays } from './metrics.js';
 import { esc, $, $$, toast, countLabel, themeToggle } from './ui.js';
 import { icon, tgPlay } from './tg-icons.js';
+import { codeField } from './code-field.js';
 import { NEW_BAND as LIMITS, REVIEW_MIN, hasLimits, goalLoad, exceptionOf, exceptionNote } from './bands.js';
 
 // نطاق مقترح للبدء (أسطر جديدة في الجلسة) — يُعاير بعد أول تقريرين. الأصل في METHOD.md
@@ -56,12 +57,20 @@ function gate(msg = '', other = 0) {
     <p class="muted" style="margin:0 0 18px">${HEADS[H]}، اكتب الرمز الذي أرسله إليك مسؤول اللجنة.</p>`
     : `<h1>نموذج أهداف الطلاب</h1><p class="muted" style="margin:0 0 18px">اكتب الرمز الذي أرسله إليك مسؤول اللجنة.</p>`;
   const extra = SOLO ? `<p class="muted" style="margin:14px 0 0;font-size:14px;text-align:center">${other ? `<a href="?h=${other}">افتح حلقة ${GRADES[other].name}</a>، أو ` : ''}<a href="./">اختر حلقةً أخرى</a></p>` : '';
-  app.innerHTML = `<div class="gate"><form class="card" id="gf"><img src="${mark()}" alt="شعار فريق ريادة">
-    ${head}
-    <div class="field"><label for="code">الرمز</label><input id="code" class="input code-input" required minlength="6" autocapitalize="characters" spellcheck="false"></div>
-    <p class="err">${esc(msg)}</p><button class="btn" style="width:100%">ادخل</button>${extra}</form></div>`;
-  $('#code').focus();
-  $('#gf').onsubmit = (ev) => { ev.preventDefault(); codeStore.set($('#code').value.trim().toUpperCase()); boot(); };
+  app.innerHTML = `<div class="gate"><div class="card" id="gf"><img src="${mark()}" alt="شعار فريق ريادة">
+    ${head}<div id="codeHost"></div>${extra}</div></div>`;
+  codeField($('#codeHost'), {
+    label: 'الرمز',
+    note: esc(msg),
+    verify: async (c) => {
+      try {
+        const d = await api.formLoad(c);
+        if (SOLO && d.me.role !== 'admin' && d.me.grade !== H) return { ok: false, msg: `هذا الرمز لحلقة ${GRADES[d.me.grade].name}، لا لحلقة ${GRADES[H].name}.` };
+        return { ok: true };
+      } catch (e) { if (e.unauthorized) return { ok: false, msg: 'هذا الرمز لا يفتح نموذج الأهداف.' }; throw e; }
+    },
+    onSuccess: (c) => { codeStore.set(c); boot(); },
+  });
 }
 
 const surahOpts = (sel) => Q.surahs.map((s, i) => `<option value="${i + 1}" ${sel == i + 1 ? 'selected' : ''}>${fmtN(i + 1)}. ${s.n}</option>`).join('');

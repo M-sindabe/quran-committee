@@ -1,4 +1,5 @@
 import { icon, tgPlay } from './tg-icons.js';
+import { codeField } from './code-field.js';
 import { api, store, onLive } from './api.js';
 import { loadQuran, describeRange, fmtN, fmt1 } from './quran.js';
 import { GRADES, STATUS, DEFAULT_THRESHOLDS } from './config.js';
@@ -57,28 +58,22 @@ async function refresh(full) {
 
 // ======================= الدخول =======================
 function gate(msg = '') {
-  app.innerHTML = `<div class="gate"><form class="card" id="gf">
+  app.innerHTML = `<div class="gate"><div class="card" id="gf">
     <img src="assets/riyadah-mark.svg" alt="شعار فريق ريادة" class="only-light">
     <h1>لوحة اللجنة القرآنية</h1>
     <p class="muted" style="margin:0 0 18px">المرحلة الابتدائية الأولية — اكتب رمز الدخول الذي وصلك.</p>
-    <div class="field"><label for="code">رمز الدخول</label>
-      <input id="code" class="input code-input" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required minlength="6"></div>
-    <p class="err" id="gerr">${esc(msg)}</p>
-    <button class="btn" style="width:100%">ادخل</button></form></div>`;
+    <div id="codeHost"></div></div></div>`;
   const img = $('.gate img'); if (document.documentElement.dataset.theme === 'dark') img.src = 'assets/riyadah-mark-dark.svg';
-  $('#code').focus();
-  $('#gf').onsubmit = async (ev) => {
-    ev.preventDefault();
-    const code = $('#code').value.trim().toUpperCase();
-    $('#gerr').textContent = 'جارٍ التحقّق…';
-    try {
-      const me = await api.whoami(code);
-      if (!me) { $('#gerr').textContent = 'الرمز غير صحيح.'; return; }
+  let me = null;
+  codeField($('#codeHost'), {
+    note: esc(msg),
+    verify: async (code) => { me = await api.whoami(code); return me ? { ok: true } : { ok: false, msg: 'الرمز غير صحيح.' }; },
+    onSuccess: (code) => {
       store.set(code); S.code = code;
       if (me.role === 'teacher') { location.href = 'goals.html'; return; }
       boot();
-    } catch { $('#gerr').textContent = 'تعذّر الاتصال. أعد المحاولة.'; }
-  };
+    },
+  });
 }
 
 // ======================= الإطار =======================
