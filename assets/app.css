@@ -192,3 +192,46 @@ h2 { font: 700 20px/1.3 var(--display); margin: 0 0 12px; }
 hr.sep { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- لمسات الواجهة ---------- */
+.rise { opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.rise.in { opacity: 1; transform: none; }
+.home-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding: 30px 32px; border-radius: var(--r-l); color: #EAF2FA;
+  background: radial-gradient(600px 300px at 10% 120%, rgba(107,48,168,.55), transparent 60%), radial-gradient(500px 260px at 95% -30%, rgba(1,154,151,.55), transparent 60%), linear-gradient(135deg, #052F61, #031A33); box-shadow: var(--shadow); }
+.home-hero h1 { margin: 2px 0 4px; font: 900 clamp(28px, 3.4vw, 40px)/1.2 var(--display); }
+.hh-date { margin: 0; color: #3CCFC6; font-weight: 700; font-size: 14px; }
+.hh-sub { margin: 0; color: #B4C6DA; }
+.hh-kpis { display: grid; grid-template-columns: repeat(4, minmax(92px, auto)); gap: 10px; position: relative; z-index: 1; }
+.hk { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 10px 14px; backdrop-filter: blur(6px); }
+.hk b { display: block; font: 900 30px/1.1 var(--display); }
+.hk span { font-size: 13px; color: #B4C6DA; }
+.hk.k-ahead b { color: #FBB00B; } .hk.k-behind b { color: #FF8A89; }
+.hh-mark { position: absolute; inset-inline-end: -40px; top: -30px; width: 260px; opacity: .07; pointer-events: none; }
+@media (max-width: 900px) { .home-hero { grid-template-columns: 1fr; } .hh-kpis { grid-template-columns: repeat(2, 1fr); } }
+.grade-card { transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .25s, opacity .5s; padding: 20px 20px 18px 18px; }
+.grade-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--gc) 70%, transparent); }
+.grade-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(240px 120px at 100% 0%, color-mix(in srgb, var(--gc) 14%, transparent), transparent 70%); pointer-events: none; }
+.gc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.gc-top .sub { display: block; margin-top: 4px; }
+.donut { width: 64px; height: 64px; flex: none; }
+.donut .d-n { font: 900 16px var(--display); fill: var(--ink); }
+.donut .d-l { font: 500 9px var(--font); fill: var(--ink-3); }
+.gc-today { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 12px; min-height: 36px; }
+.gc-today b { font: 900 32px/1 var(--display); }
+.gc-today span { color: var(--ink-2); font-size: 14px; }
+.gc-legend { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; font-size: 13px; color: var(--ink-2); }
+.gc-legend li { display: flex; align-items: center; gap: 6px; }
+.gc-legend i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.gc-legend b { margin-inline-start: auto; color: var(--ink); font-weight: 700; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.sec-head h2 { margin: 0; }
+.live-mini { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
+.live-mini i { width: 7px; height: 7px; border-radius: 50%; background: var(--start); }
+.live-mini.on i { background: var(--ontrack); animation: pulse 2.4s infinite; }
+.feed li { grid-template-columns: 38px 1fr auto; align-items: center; }
+.feed .av { grid-row: span 2; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font: 700 15px var(--display); color: #fff; background: var(--gc); }
+.feed .meta { grid-column: 2 / -1; }
+.feed li:hover { background: var(--surface-2); }
+.empty .e-ic { width: 40px; height: 40px; color: var(--primary); margin: 0 auto 8px; display: block; background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: 14px; padding: 8px; }
+.row { transition: background .2s; }
+.page-head h1 { display: flex; align-items: center; }

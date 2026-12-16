@@ -101,6 +101,7 @@ function liveBadge() {
   const el = $('#live'); if (!el) return;
   el.classList.toggle('on', S.live);
   el.lastElementChild.textContent = S.live ? 'مباشر' : 'يتحدّث دوريًّا';
+  $$('.live-mini').forEach((m) => { m.classList.toggle('on', S.live); m.lastChild.textContent = S.live ? 'تتحدّث مباشرة' : 'تتحدّث دوريًّا'; });
 }
 
 function route() {
@@ -121,6 +122,7 @@ function route() {
   else if (p === 'settings' && S.me.role === 'admin') { view.innerHTML = settingsPage(); wireSettings(); }
   else view.innerHTML = homePage();
   wireCommon();
+  animateIn(view, !keepScroll);
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
 }
 
@@ -150,33 +152,61 @@ function homePage() {
   const all = evals();
   const t = tally(all);
   const todayRecs = S.data.records.filter((r) => r.rec_date === today());
+  const todayN = new Set(todayRecs.map((r) => r.student_id)).size;
   const cards = [1, 2, 3, 4].map((g) => {
-    const es = evals(g), tt = tally(es), n = es.length || 1;
+    const es = evals(g), tt = tally(es);
     const rec = new Set(todayRecs.filter((r) => r.grade === g).map((r) => r.student_id)).size;
-    const seg = (k, c) => (tt[k] ? `<span class="${c}" style="flex:${tt[k]}" title="${STATUS[k].label}: ${fmtN(tt[k])}"></span>` : '');
-    return `<a class="card grade-card" href="#/grade/${g}" style="${gradeVar(g)}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>حلقة ${GRADES[g].name}</h3><span class="sub">${HEADS[g]}</span></div>
-      ${rec ? `<div class="big num">${fmtN(rec)}<span class="muted" style="font:500 16px var(--font)"> من ${fmtN(es.length)} سُجّلوا اليوم</span></div>` : `<div class="big" style="font-size:22px;padding:12px 0 8px">لم يُسجَّل اليوم بعد<span class="muted" style="display:block;font:500 14px var(--font)">${countLabel(es.length, STUDENTS)} في الحلقة</span></div>`}
-      <div class="dist" aria-hidden="true">${seg('ahead', 'c-ahead')}${seg('ontrack', 'c-ontrack')}${seg('behind', 'c-behind')}${seg('start', 'c-start')}${seg('nogoal', 'c-nogoal')}</div>
-      <div class="legend"><span><i class="c-ahead"></i>متقدّم ${fmtN(tt.ahead)}</span><span><i class="c-ontrack"></i>مستمرّ ${fmtN(tt.ontrack)}</span><span><i class="c-behind"></i>متأخّر ${fmtN(tt.behind)}</span>${tt.nogoal ? `<span><i class="c-nogoal"></i>بلا هدف ${fmtN(tt.nogoal)}</span>` : ''}</div>
-    </a>`;
+    return `<a class="card grade-card rise" href="#/grade/${g}" style="${gradeVar(g)}">
+      <div class="gc-top"><div><h3>حلقة ${GRADES[g].name}</h3><span class="sub">${HEADS[g]}</span></div>${donut(tt, es.length)}</div>
+      <div class="gc-today">${rec ? `<b class="num" data-count="${rec}">${fmtN(rec)}</b><span>من ${fmtN(es.length)} سُجّلوا اليوم</span>` : `<span class="muted">لم يُسجَّل اليوم بعد</span>`}</div>
+      <ul class="gc-legend">
+        <li><i class="c-ahead"></i>متقدّم<b class="num">${fz(tt.ahead)}</b></li>
+        <li><i class="c-ontrack"></i>مستمرّ<b class="num">${fz(tt.ontrack)}</b></li>
+        <li><i class="c-behind"></i>متأخّر<b class="num">${fz(tt.behind)}</b></li>
+        <li><i class="c-nogoal"></i>بلا هدف<b class="num">${fz(tt.nogoal + tt.start)}</b></li>
+      </ul></a>`;
   }).join('');
   const alerts = alertList().slice(0, 7);
-  return `<div class="page-head"><div><h1>لوحة اللجنة القرآنية</h1>
-      <p>${fmtDateFull(today())} — ${fmtHijri(today())}</p></div>
-      <div class="legend" style="font-size:14px"><span><i class="c-ahead"></i>${fmtN(t.ahead)} متقدّم</span><span><i class="c-ontrack"></i>${fmtN(t.ontrack)} مستمرّ</span><span><i class="c-behind"></i>${fmtN(t.behind)} متأخّر</span></div></div>
-    <section class="grid g4" aria-label="الحلقات">${cards}</section>
+  const kpi = (n, l, cls = '') => `<div class="hk ${cls}"><b class="num" data-count="${n}">${fz(n)}</b><span>${l}</span></div>`;
+  return `<section class="home-hero rise">
+      <div class="hh-text"><p class="hh-date">${fmtDateFull(today())} — ${fmtHijri(today())}</p>
+        <h1>لوحة اللجنة القرآنية</h1>
+        <p class="hh-sub">المرحلة الابتدائية الأولية، أربع حلقات من الأول إلى الرابع.</p></div>
+      <div class="hh-kpis">${kpi(all.length, 'طالبًا')}${kpi(todayN, 'سُجّلوا اليوم')}${kpi(t.ahead, 'متقدّمون', 'k-ahead')}${kpi(t.behind, 'متأخّرون', 'k-behind')}</div>
+      <img class="hh-mark" src="assets/riyadah-mark-dark.svg" alt="" aria-hidden="true">
+    </section>
+    <section class="grid g4" aria-label="الحلقات" style="margin-top:18px">${cards}</section>
     <div class="split" style="margin-top:16px">
-      <section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>يحتاجون متابعة</h2><a href="#/alerts">كل التنبيهات</a></div>
-        ${alerts.length ? alerts.map(alertRow).join('') : `<div class="empty"><b>لا تنبيهات الآن</b>الطلاب الذين لهم أهداف يسيرون على قدر المطلوب.</div>`}</section>
-      <section class="card"><h2>آخر التسجيلات</h2>${feed(S.data.records)}</section>
+      <section class="card rise"><div class="sec-head"><h2>يحتاجون متابعة</h2><a href="#/alerts">كل التنبيهات</a></div>
+        ${alerts.length ? alerts.map(alertRow).join('') : emptyState('check', 'لا تنبيهات الآن', 'الطلاب الذين لهم أهداف يسيرون على قدر المطلوب.')}</section>
+      <section class="card rise"><div class="sec-head"><h2>آخر التسجيلات</h2><span class="live-mini ${S.live ? 'on' : ''}"><i></i>${S.live ? 'تتحدّث مباشرة' : 'تتحدّث دوريًّا'}</span></div>${feed(S.data.records)}</section>
     </div>`;
+}
+
+// حلقة توزيع الحالات: كل قوسٍ بقدر عدده، والرقم في الوسط = من لهم هدف
+// الصفر في الأرقام المشرقية نقطةٌ تُلتبس بالعلامة في الأحجام الصغيرة، فيُكتب «—»
+const fz = (n) => (n ? fmtN(n) : '—');
+
+function donut(tt, n) {
+  const R = 26, C = 2 * Math.PI * R, parts = [['ahead', 'var(--ahead)'], ['ontrack', 'var(--ontrack)'], ['behind', 'var(--behind)'], ['start', 'var(--start)']];
+  let off = 0; const goals = n - tt.nogoal;
+  const arcs = parts.map(([k, col]) => { const v = tt[k] / (n || 1) * C; const s = v > 0 ? `<circle r="${R}" cx="32" cy="32" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${Math.max(0, v - 2)} ${C}" stroke-dashoffset="${-off}"/>` : ''; off += v; return s; }).join('');
+  return `<svg class="donut" viewBox="0 0 64 64" role="img" aria-label="${fmtN(goals)} من ${fmtN(n)} لهم أهداف"><circle r="${R}" cx="32" cy="32" fill="none" stroke="var(--surface-2)" stroke-width="7"/><g transform="rotate(-90 32 32)">${arcs}</g>
+    <text x="32" y="30" text-anchor="middle" class="d-n">${fz(goals)}</text><text x="32" y="43" text-anchor="middle" class="d-l">بهدف</text></svg>`;
+}
+
+const ICONS = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  inbox: '<path d="M4 13h4l2 3h4l2-3h4M5 5h14l1 8v6H4v-6z"/>',
+};
+function emptyState(icon, title, body) {
+  return `<div class="empty"><svg class="e-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon]}</svg><b>${title}</b>${body}</div>`;
 }
 
 function feed(records, n = 12) {
   const list = [...records].sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || '') || b.id - a.id).slice(0, n);
-  if (!list.length) return `<div class="empty"><b>لم يصل تسجيلٌ بعد</b>ستظهر هنا تسجيلات المعلّمين لحظة إرسالها من موقع الحلقة.</div>`;
-  return `<ul class="feed">${list.map((r) => `<li class="${S.fresh.has(r.id) ? 'new' : ''}">
+  if (!list.length) return emptyState('inbox', 'لم يصل تسجيلٌ بعد', 'تظهر هنا تسجيلات المعلّمين لحظة إرسالها من موقع الحلقة.');
+  return `<ul class="feed">${list.map((r) => `<li class="${S.fresh.has(r.id) ? 'new' : ''}" style="${gradeVar(r.grade)}"><span class="av" aria-hidden="true">${esc(r.student_name.trim()[0] || '')}</span>
     <a href="#/student/${r.student_id}"><b>${esc(r.student_name)}</b></a><span class="score">${fmtN(recPoints(r))} نقطة</span>
     <span class="meta">${GRADES[r.grade].name}، ${fmtShort(r.rec_date)}${r.hifz_from_s ? '، حفظ ' + esc(describeRange(S.Q, r.hifz_from_s, r.hifz_from_a, r.hifz_to_s, r.hifz_to_a)) + ` (${scoreTxt(r.hifz_score)})` : r.hifz_score === 0 ? '، لم يسمّع الحفظ' : ''}</span></li>`).join('')}</ul>`;
 }
@@ -486,6 +516,17 @@ async function wireSettings() {
 }
 
 // ======================= مشترك =======================
+// لحظةٌ واحدة منسّقة: ظهورٌ متدرّج للبطاقات وعدٌّ للأرقام عند فتح الصفحة، لا عند كل تحديث
+function animateIn(view, entering) {
+  if (!entering || matchMedia('(prefers-reduced-motion: reduce)').matches) { $$('.rise', view).forEach((el) => el.classList.add('in')); return; }
+  $$('.rise', view).forEach((el, i) => setTimeout(() => el.classList.add('in'), 40 + i * 55));
+  $$('[data-count]', view).forEach((el) => {
+    const to = +el.dataset.count; if (!to) return; const t0 = performance.now(), d = 700;
+    const step = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = fmtN(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
 function wireCommon() {
   const rows = $('#rows'); if (!rows) return;
   let f = 'all', q = '';
