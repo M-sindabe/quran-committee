@@ -55,3 +55,10 @@
 .as-fix .chip { border: 1px solid var(--tone); color: var(--ink); background: var(--surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: transform .4s cubic-bezier(.3,1.6,.5,1), background .2s; }
 .as-fix .chip:hover { background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
 .as-fix .chip:active { transform: scale(.95); transition-duration: .08s; }
+
+/* الحدود المعتمدة والاستثناء */
+.limits { display: grid; gap: 6px; font-size: 14.5px; line-height: 1.8; }
+.limits > b { font-size: 15px; }
+.exc { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--behind); background: color-mix(in srgb, var(--behind) 5%, var(--surface)); }
+.exc-on { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.exc-on input { width: 18px; height: 18px; accent-color: var(--behind); }

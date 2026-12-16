@@ -4,9 +4,9 @@ import { GRADES } from './config.js';
 import { todayISO, addDays } from './metrics.js';
 import { esc, $, $$, toast, countLabel, themeToggle } from './ui.js';
 import { icon, tgPlay } from './tg-icons.js';
+import { NEW_BAND as LIMITS, REVIEW_MIN, hasLimits, goalLoad, exceptionOf, exceptionNote } from './bands.js';
 
 // نطاق مقترح للبدء (أسطر جديدة في الجلسة) — يُعاير بعد أول تقريرين. الأصل في METHOD.md
-const BAND = { 2: [3, 6], 3: [4, 8], 4: [5, 10] }; // للعرض في بطاقة الإرشاد
 const SESSIONS_PER_WEEK = 5;
 const app = $('#app');
 // النسخة المستقلّة (مجلد ahdaf/): لكل حلقةٍ رابطها ورمزها، ولا صلة لها بلوحة اللجنة
@@ -94,7 +94,7 @@ function render() {
 }
 
 function guide(g) {
-  const band = BAND[g];
+  const band = LIMITS[g];
   return `<section class="guide">
     <div class="card"><h2>قبل أن تضع الهدف</h2>
       <ul><li>الهدف مقدارٌ يُحفظ في مدة: مثل «من الناس إلى النبأ في ستة أسابيع»، أو «أربعة أوجه في أسبوعين».</li>
@@ -104,8 +104,12 @@ function guide(g) {
     <div class="card"><h2>معيار التسميع</h2>
       <div class="band"><b>الخطأ</b><span>أن تلقّن الطالبَ الآية: يُسمح بخطأين، والثالث يُعيد.</span>
       <b>التنبيه</b><span>أن تنبّهه إلى خطئه فيتذكّر ويصحّح دون تلقين: يُسمح بتنبيهين، والثالث يُعيد.</span></div>
-      ${band ? `<hr class="sep"><p style="margin:0;font-size:14.5px">مقدارٌ مقترح للبدء في حلقة ${GRADES[g].name}: <b>${fmtN(band[0])} إلى ${fmtN(band[1])} أسطر</b> جديدة في الجلسة، أي نحو ${fmt1(band[0] * 5 / 15)}–${fmt1(band[1] * 5 / 15)} وجه في الأسبوع. مقرّر المدرسة في <a href="https://moe.gov.sa/ar/education/generaleducation/Documents/GeneralPlanQur.pdf" target="_blank" rel="noopener">خطة وزارة التعليم</a> حدٌّ أدنى، والحلقة تزيد عليه.</p>`
-      : g === 1 ? `<hr class="sep"><p style="margin:0;font-size:14.5px">حلقة أولى تقرأ <b>القاعدة النورانية</b>: الهدف عدد صفحاتٍ منها في مدة، ويُحتسب الدرس إذا أتقنه الطالب بدرجة ٢٥ فأكثر.</p>` : ''}
+      ${band ? `<hr class="sep"><div class="limits"><b>الحدود المعتمدة لحلقة ${GRADES[g].name}</b>
+        <span>الحفظ الجديد: <b>من ${fmtN(band[0])} إلى ${fmtN(band[1])} أسطر</b> في الجلسة، لا أقلّ ولا أكثر.</span>
+        <span>المراجعة: <b>وجهان على الأقل</b> في الجلسة (الوجه الأيمن والأيسر).</span>
+        <span class="muted">ما خرج عن الحدّين لا يُعتمد إلا استثناءً لطالبٍ بعينه مع ذكر السبب. وإن تأخّر الطالب في خطةٍ مستثناة أُعيد إلى الحدود.</span></div>
+        <p style="margin:10px 0 0;font-size:13.5px" class="muted">مقرّر المدرسة في <a href="https://moe.gov.sa/ar/education/generaleducation/Documents/GeneralPlanQur.pdf" target="_blank" rel="noopener">خطة وزارة التعليم</a> حدٌّ أدنى، والحلقة تزيد عليه.</p>`
+      : g === 1 ? `<hr class="sep"><p style="margin:0;font-size:14.5px">حلقة أولى تقرأ <b>القاعدة النورانية</b>: الهدف عدد صفحاتٍ منها في مدة، ويُحتسب الدرس إذا أتقنه الطالب بدرجة ٢٥ فأكثر. وما يظهر تحت كل هدفٍ إرشادٌ لا حدٌّ ملزم.</p>` : ''}
     </div></section>`;
 }
 
@@ -137,7 +141,9 @@ function fieldsHtml(s, k, goal = null) {
       <div class="field"><label>تاريخ البداية</label><input class="input" type="date" data-k="start_date" value="${start}"></div>
       <div class="field"><label>المدة (بالأسابيع)</label><input class="input" type="number" min="1" max="40" data-k="weeks" value="${goal?.weeks || 4}"></div>
       <div class="field span2"><label>اسمٌ قصير للهدف (اختياري)</label><input class="input" data-k="title" value="${esc(goal?.title || '')}" placeholder="مثل: إتمام جزء عمّ"></div></div>
-    <div class="est" data-k="est"></div>`;
+    <div class="est" data-k="est"></div>
+    ${k !== 'b' && hasLimits(s.grade) ? `<div class="exc" data-k="exc" hidden><label class="exc-on"><input type="checkbox" data-k="exc_on" ${exceptionOf(goal) ? 'checked' : ''}> أعتمدها استثناءً لهذا الطالب</label>
+      <input class="input" data-k="exc_reason" maxlength="160" value="${esc(exceptionOf(goal))}" placeholder="اذكر السبب، مثل: حافظٌ متميّز يحفظ صفحةً في الجلسة"></div>` : ''}`;
 }
 
 function rowHtml(s) {
@@ -154,6 +160,8 @@ function read(el) {
   if (type === 'pages') out.pages = +v('pages').value || 0;
   if (type === 'juz') out.juz_list = $$('[data-k="juz"] [aria-pressed="true"]', el).map((b) => +b.dataset.v);
   if (type === 'qaida') { out.qaida_from = +v('qaida_from').value || 1; out.qaida_to = +v('qaida_to').value || 0; }
+  const on = v('exc_on'), why = v('exc_reason');
+  out.note = on && on.checked && !$('[data-k="exc"]', el).hidden ? exceptionNote(why.value.trim()) : null;
   return out;
 }
 
@@ -178,11 +186,54 @@ const pagesTo = (x) => (Number.isInteger(x) ? (x === 1 ? 'وجهٍ واحد' : x
 const endDate = (g) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   .format(new Date(addDays(g.start_date || todayISO(), g.weeks * 7 - 1) + 'T12:00:00Z'));
 
+// الحكم بالحدود المعتمدة (من الثاني إلى الرابع): ضمن الحدّ، أو خارجه فيلزم تعديلٌ أو استثناءٌ مسبَّب
+function limitsVerdict(el, grade, g, box, exc) {
+  if (g.goal_type === 'range' && (g.from_a > Q.ayahs(g.from_s) || g.to_a > Q.ayahs(g.to_s))) { box.className = 'est'; box.innerHTML = '<span style="color:var(--behind)">رقم الآية أكبر من آيات السورة</span>'; return; }
+  const L = goalLoad(g, grade, Q);
+  if (!L) { box.className = 'est'; box.innerHTML = '<span class="muted">أكمل المقدار ليظهر رأي المساعد</span>'; return; }
+  const name = GRADES[grade].name, rev = L.kind === 'review';
+  const amount = g.goal_type === 'pages' ? pagesTxt(L.pages) : `نحو ${pagesTxt(Math.round(L.pages * 10) / 10)}`;
+  const per = rev ? `مراجعة نحو <b>${fmt1(L.per)}</b> وجه في الجلسة` : `نحو <b>${fmt1(L.per)}</b> سطرًا جديدًا في الجلسة`;
+  const rule = rev ? `والحدّ المعتمد للمراجعة <b>وجهان على الأقل</b> في الجلسة` : `والحدّ المعتمد لحلقة ${name} <b>من ${fmtN(L.band[0])} إلى ${fmtN(L.band[1])} أسطر</b>`;
+  const ok = L.verdict === 'ok';
+  const fixes = [];
+  if (!ok) {
+    // مدةٌ تُدخل الخطة في الحدّ: منتصفه للحفظ، والحدّ الأدنى للمراجعة
+    const perWeek = rev ? REVIEW_MIN * SESSIONS_PER_WEEK : ((L.band[0] + L.band[1]) / 2) * SESSIONS_PER_WEEK / 15;
+    let weeks = Math.round(L.pages / perWeek);
+    if (rev) weeks = Math.floor(L.pages / perWeek);
+    weeks = Math.min(40, Math.max(1, weeks));
+    const back = goalLoad({ ...g, weeks }, grade, Q);
+    if (weeks !== g.weeks && back?.verdict === 'ok') fixes.push([`غيّر المدة إلى ${toWeeks(weeks)}`, 'weeks', weeks]);
+    if (g.goal_type === 'pages') { const p = Math.max(0.5, Math.round(perWeek * g.weeks * 2) / 2); if (p !== g.pages) fixes.push([`أو غيّر المقدار إلى ${pagesTo(p)}`, 'pages', p]); }
+  }
+  const head = ok ? ['ضمن الحدّ', 'ok', 'خطةٌ ضمن الحدّ المعتمد']
+    : L.verdict === 'below' ? ['دون الحدّ', 'high', rev ? 'المراجعة أقلّ من وجهين' : 'الخطة أخفّ من الحدّ المعتمد'] : ['فوق الحدّ', 'high', 'الخطة أثقل من الحدّ المعتمد'];
+  const tail = ok ? '' : ' لا تُعتمد إلا بتعديلها، أو استثناءً لهذا الطالب مع ذكر السبب.';
+  const longNote = g.weeks > 12 ? '<p class="as-note">المدة طويلة؛ الأهداف القصيرة (من أسبوعين إلى ثمانية) أسهل في المتابعة. قسّمه هدفين أو ثلاثة.</p>' : '';
+  box.className = `est assist ${head[1]}`;
+  box.innerHTML = `<div class="as-head"><span class="lvl ${head[1]}">${head[0]}</span><b class="as-title">${head[2]}</b></div>
+    <p class="as-body">${amount} في ${countLabel(g.weeks, W)}، أي ${per}؛ ${rule}.${tail}</p>
+    <p class="as-meta muted">ينتهي ${endDate(g)}</p>${longNote}
+    ${fixes.length ? `<div class="as-fix">${fixes.map(([t, k, v]) => `<button type="button" class="chip" data-fix="${k}" data-v="${v}">${t}</button>`).join('')}</div>` : ''}`;
+  if (exc && !ok) exc.hidden = false;
+  box.onclick = (ev) => {
+    const b = ev.target.closest('[data-fix]'); if (!b) return;
+    const f = $(`[data-k="${b.dataset.fix}"]`, el); f.value = b.dataset.v;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!el.classList.contains('srow')) estimate(el, grade);
+    toast('عُدّل الهدف ليدخل في الحدّ المعتمد');
+  };
+}
+
 function estimate(el, grade) {
   const g = read(el), box = $('[data-k="est"]', el);
   const sessions = g.weeks * SESSIONS_PER_WEEK;
   const say = (html) => { box.innerHTML = html; box.className = 'est'; };
   if (!sessions) return say('<span class="muted">حدّد المدة ليظهر رأي المساعد</span>');
+  const exc = $('[data-k="exc"]', el);
+  if (exc) exc.hidden = true;
+  if (hasLimits(grade) && g.goal_type !== 'qaida') return limitsVerdict(el, grade, g, box, exc);
 
   let amount = 0, perUnit = 0, band, unitText, perText, total, fixes = [];
   if (g.goal_type === 'qaida') {
@@ -303,7 +354,10 @@ async function save() {
   const rows = $$('.srow.dirty');
   const payload = [];
   for (const el of rows) {
-    const g = read(el), err = valid(g);
+    const g = read(el);
+    let err = valid(g);
+    const L = !err && hasLimits(+el.dataset.grade) && goalLoad(g, +el.dataset.grade, Q);
+    if (!err && L && L.verdict !== 'ok' && !g.note) err = 'الخطة خارج الحدّ المعتمد: عدّلها، أو اعتمدها استثناءً واكتب السبب';
     if (err) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(`${$('.who b', el).textContent}: ${err}`); return; }
     payload.push({ ...g, student_id: +el.dataset.id });
   }

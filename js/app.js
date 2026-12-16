@@ -2,6 +2,7 @@ import { icon, tgPlay } from './tg-icons.js';
 import { api, store, onLive } from './api.js';
 import { loadQuran, describeRange, fmtN, fmt1 } from './quran.js';
 import { GRADES, STATUS, DEFAULT_THRESHOLDS } from './config.js';
+import { goalLoad, exceptionOf, reviewPages, REVIEW_MIN, hasLimits } from './bands.js';
 import { buildContext, evaluate, tally, todayISO, recPoints, addDays, goalWindow } from './metrics.js';
 import { esc, $, $$, fmtDate, fmtDateFull, fmtShort, fmtHijri, pct, pill, track, gradeVar, toast, themeToggle, countLabel, DAYS, STUDENTS, PAGES } from './ui.js';
 
@@ -257,7 +258,8 @@ function studentPage(id) {
       <div class="hero-student"><div class="avatar" aria-hidden="true">${esc(s.name.trim()[0] || '؟')}</div>
         <div><h1 style="margin:0;font:900 30px/1.2 var(--display)">${esc(s.name)}</h1>
           <div class="muted">الصف ${GRADES[g].full.replace('الصف ', '')}، ${HEADS[g]}</div>
-          <div style="margin-top:6px">${goalText(e)}${e.goal ? ` <span class="muted">(${fmtShort(e.start)} – ${fmtShort(e.end)})</span>` : ''}</div></div>
+          <div style="margin-top:6px">${goalText(e)}${e.goal ? ` <span class="muted">(${fmtShort(e.start)} – ${fmtShort(e.end)})</span>` : ''}</div>
+          ${(() => { const po = planOut(e), rs = reviewShort(e); return (po ? `<div class="plan-warn">${po.exc ? 'خطةٌ مستثناة من الحدّ' : 'خطةٌ خارج الحدّ المعتمد'}: ${esc(po.txt)}</div>` : '') + (rs ? `<div class="plan-warn">يراجع نحو ${fmt1(rs.avg)} وجه في الجلسة، والحدّ وجهان على الأقل</div>` : ''); })()}</div>
         <div style="display:grid;gap:8px;justify-items:end">${pill(e.status)}<span class="muted" style="font-size:14px">${esc(e.reason || '')}</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:end">
             <a class="btn sm" href="report.html?scope=student&id=${s.id}&period=week&d=${today()}&aud=parent" target="_blank" rel="noopener">تقرير ولي الأمر</a>
@@ -304,10 +306,25 @@ function progressChart(e) {
 }
 
 // ======================= التنبيهات =======================
+// خطةٌ خارج الحدود المعتمدة، ومراجعةٌ دون وجهين
+function planOut(e) {
+  const L = e.goal && goalLoad(e.goal, e.student.grade, S.Q);
+  if (!L || L.verdict === 'ok') return null;
+  const exc = exceptionOf(e.goal);
+  const txt = L.kind === 'review' ? `خطة مراجعته ${fmt1(L.per)} وجه في الجلسة، والحدّ وجهان على الأقل`
+    : `خطته ${fmt1(L.per)} سطرًا في الجلسة، والحدّ ${fmtN(L.band[0])}–${fmtN(L.band[1])}`;
+  return { L, exc, txt: exc ? `${txt} (استثناء: ${exc})` : txt };
+}
+function reviewShort(e) {
+  if (!hasLimits(e.student.grade)) return null;
+  const r = reviewPages(e.recs, S.Q);
+  return r && r.n >= 3 && r.avg < REVIEW_MIN ? r : null;
+}
 function alertList() {
   const out = [];
   for (const e of S.ev.values()) {
-    if (e.status === 'behind') out.push({ e, w: 0 + (e.gap ?? -100) / 100, why: e.reason + (e.risk && !e.reason.includes('إيقاع') ? '، وإيقاعه لا يكفي للحاق' : '') });
+    const po = planOut(e);
+    if (e.status === 'behind') out.push({ e, w: 0 + (e.gap ?? -100) / 100, why: e.reason + (e.risk && !e.reason.includes('إيقاع') ? '، وإيقاعه لا يكفي للحاق' : '') + (po ? `؛ ${po.txt}، فأعِدها إلى الحدّ` : '') });
     else if (e.review?.warn) out.push({ e, w: 1, why: `متوسط مراجعته ${fmt1(e.review.avg)} من ٣٠` });
   }
   return out.sort((a, b) => a.w - b.w);
@@ -319,6 +336,8 @@ function alertRow({ e, why }) {
 function alertsPage() {
   const behind = [...S.ev.values()].filter((e) => e.status === 'behind').sort((a, b) => (a.gap ?? -999) - (b.gap ?? -999));
   const review = [...S.ev.values()].filter((e) => e.review?.warn);
+  const short = [...S.ev.values()].map((e) => [e, reviewShort(e)]).filter(([, r]) => r);
+  const outPlans = [...S.ev.values()].map((e) => [e, planOut(e)]).filter(([, p]) => p).sort((a, b) => (a[0].status === 'behind' ? -1 : 0) - (b[0].status === 'behind' ? -1 : 0));
   const nogoal = [1, 2, 3, 4].map((g) => [g, evals(g).filter((e) => e.status === 'nogoal').length]).filter(([, n]) => n);
   // غياب: لم يُسجَّل له في آخر ثلاثة أيام انعقدت فيها حلقته
   const absent = [...S.ev.values()].filter((e) => {
@@ -327,11 +346,13 @@ function alertsPage() {
     const mine = new Set(e.recs.map((r) => r.rec_date));
     return held.every((d) => !mine.has(d));
   });
-  const block = (title, list, render, empty) => `<section class="card"><h2>${title} <span class="muted num" style="font:500 15px var(--font)">${fmtN(list.length)}</span></h2>
+  const block = (title, list, render, empty) => `<section class="card"><h2>${title} <span class="muted num" style="font:500 15px var(--font)">${fz(list.length)}</span></h2>
     ${list.length ? list.map(render).join('') : `<p class="muted" style="margin:0">${empty}</p>`}</section>`;
   return `<div class="page-head"><div><h1>التنبيهات</h1><p>تُحسب لحظةَ وصول كل تسجيل، على المعايير المعتمدة في الإعدادات.</p></div></div>
     <div class="grid g2">
-      ${block('متأخّرون عن أهدافهم', behind, (e) => alertRow({ e, why: e.reason }), 'لا متأخّرين الآن.')}
+      ${block('متأخّرون عن أهدافهم', behind, (e) => { const po = planOut(e); return alertRow({ e, why: e.reason + (po ? `؛ ${po.txt}، فأعِدها إلى الحدّ` : '') }); }, 'لا متأخّرين الآن.')}
+      ${block('خططٌ خارج الحدود المعتمدة', outPlans, ([e, p]) => alertRow({ e, why: p.txt }), 'كل الخطط ضمن الحدود.')}
+      ${block('مراجعةٌ دون وجهين', short, ([e, r]) => alertRow({ e, why: `يراجع نحو ${fmt1(r.avg)} وجه في الجلسة (متوسط آخر ${fmtN(r.n)} تسجيلات)، والحدّ وجهان على الأقل` }), 'المراجعة في حدّها عند الجميع.')}
       ${block('ضعفٌ في المراجعة', review, (e) => alertRow({ e, why: `متوسط مراجعته ${fmt1(e.review.avg)} من ٣٠` }), 'المراجعة على ما يُرام.')}
       ${block('غابوا عن آخر ثلاثة أيام', absent, (e) => alertRow({ e, why: 'لم يُسجَّل له شيء في آخر ثلاثة أيام انعقدت فيها حلقته' }), 'لا غياب متصل.')}
       <section class="card"><h2>طلاب بلا هدف</h2>${nogoal.length ? nogoal.map(([g, n]) => `<p style="margin:0 0 6px"><a href="#/grade/${g}">حلقة ${GRADES[g].name}</a>: ${countLabel(n, STUDENTS)} — يضع أهدافهم ${HEADS[g]} من <a href="goals.html">نموذج الأهداف</a>.</p>`).join('') : '<p class="muted" style="margin:0">لكل طالبٍ هدف.</p>'}</section>

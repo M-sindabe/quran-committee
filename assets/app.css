@@ -246,3 +246,4 @@ svg.tg { overflow: visible; }
 .icon-btn { transition: transform .45s cubic-bezier(.3,1.6,.5,1), border-color .2s; }
 .icon-btn:active { transform: scale(.86); transition-duration: .08s; }
 .icon-btn:hover .tg { color: var(--primary); }
+.plan-warn { margin-top: 8px; display: inline-block; padding: 4px 12px; border-radius: 10px; font-size: 13.5px; background: var(--behind-bg); color: var(--behind-ink); }
