@@ -1,3 +1,4 @@
+import { icon, tgPlay } from './tg-icons.js';
 import { api, store, onLive } from './api.js';
 import { loadQuran, describeRange, fmtN, fmt1 } from './quran.js';
 import { GRADES, STATUS, DEFAULT_THRESHOLDS } from './config.js';
@@ -89,10 +90,10 @@ function shell() {
       <a href="#/alerts">التنبيهات</a><a href="#/reports">التقارير</a>${admin ? '<a href="#/settings">الإعدادات</a>' : ''}
     </nav>
     <div class="tools"><span class="live" id="live"><i></i><span>متصل</span></span>
-      <button class="icon-btn" id="theme" title="الوضع الداكن والفاتح" aria-label="بدّل الوضع الداكن والفاتح"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-      <button class="icon-btn" id="out" title="خروج" aria-label="خروج"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
+      <button class="icon-btn" id="theme" title="الوضع الداكن والفاتح" aria-label="بدّل الوضع الداكن والفاتح">${icon('theme', { size: 18, sw: 2 })}</button>
+      <button class="icon-btn" id="out" title="خروج" aria-label="خروج">${icon('out', { size: 18, sw: 2 })}</button></div>
   </div></header><main id="view"><div class="skel" style="height:240px"></div></main>`;
-  $('#theme').onclick = () => { themeToggle(); logo(); };
+  $('#theme').onclick = () => { themeToggle(); logo(); tgPlay($('#theme svg'), 'switch'); };
   $('#out').onclick = () => { store.clear(); location.hash = ''; location.reload(); };
   logo(); liveBadge();
 }
@@ -195,12 +196,8 @@ function donut(tt, n) {
     <text x="32" y="30" text-anchor="middle" class="d-n">${fz(goals)}</text><text x="32" y="43" text-anchor="middle" class="d-l">بهدف</text></svg>`;
 }
 
-const ICONS = {
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  inbox: '<path d="M4 13h4l2 3h4l2-3h4M5 5h14l1 8v6H4v-6z"/>',
-};
-function emptyState(icon, title, body) {
-  return `<div class="empty"><svg class="e-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon]}</svg><b>${title}</b>${body}</div>`;
+function emptyState(ic, title, body) {
+  return `<div class="empty">${icon(ic, { sw: 1.6, cls: 'e-ic' })}<b>${title}</b>${body}</div>`;
 }
 
 function feed(records, n = 12) {

@@ -3,6 +3,9 @@ import { loadQuran, describeRange, fmtN, fmt1 } from '../js/quran.js';
 import { recPoints, todayISO } from '../js/metrics.js';
 import { GRADES } from '../js/config.js';
 import { esc, $, $$, fmtDateFull, fmtHijri, toast, themeToggle } from '../js/ui.js';
+import { icon, iconG, tgPlay } from '../js/tg-icons.js';
+$('#snd').innerHTML = icon('sound', { size: 18, sw: 2 });
+$('#theme').innerHTML = icon('theme', { size: 18, sw: 2 });
 
 const Q = await loadQuran('../');
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -11,7 +14,7 @@ $('#when').textContent = `${fmtDateFull(todayISO())} — ${fmtHijri(todayISO())}
 // ---------- صوتٌ ناعم جدًّا (منسجم مع مؤثرات ريادة: بلا موسيقى، منخفض) ----------
 let soundOn = LS.get('qc.meet.snd', true), actx;
 $('#snd').setAttribute('aria-pressed', soundOn);
-$('#snd').onclick = () => { soundOn = !soundOn; LS.set('qc.meet.snd', soundOn); $('#snd').setAttribute('aria-pressed', soundOn); $('#snd').style.opacity = soundOn ? 1 : .45; };
+$('#snd').onclick = () => { soundOn = !soundOn; LS.set('qc.meet.snd', soundOn); $('#snd').setAttribute('aria-pressed', soundOn); $('#snd').style.opacity = soundOn ? 1 : .45; tgPlay($('#snd svg'), 'switch'); };
 $('#snd').style.opacity = soundOn ? 1 : .45;
 function blip(f = 660, d = .12, v = .05) {
   if (!soundOn) return;
@@ -23,7 +26,7 @@ function blip(f = 660, d = .12, v = .05) {
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .15);
   } catch {}
 }
-$('#theme').onclick = () => { themeToggle(); $('#logo').src = document.documentElement.dataset.theme === 'dark' ? '../assets/riyadah-mark-dark.svg' : '../assets/riyadah-mark.svg'; };
+$('#theme').onclick = () => { themeToggle(); tgPlay($('#theme svg'), 'switch'); $('#logo').src = document.documentElement.dataset.theme === 'dark' ? '../assets/riyadah-mark-dark.svg' : '../assets/riyadah-mark.svg'; };
 if (document.documentElement.dataset.theme !== 'dark') $('#logo').src = '../assets/riyadah-mark.svg';
 
 // ---------- التنقّل وشريط التقدّم ----------
@@ -36,12 +39,12 @@ addEventListener('scroll', () => {
 
 // ======================= ١ المسار =======================
 const I = {
-  teacher: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M5 20c.8-3.6 3.6-6 7-6s6.2 2.4 7 6"/></svg>',
-  site: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 13h6M7 16h4"/></svg>',
-  sheet: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>',
-  bridge: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 3 12l5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
-  db: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-13M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/></svg>',
-  board: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 15l3-3 3 2 4-5"/><circle cx="17" cy="9" r="1"/></svg>',
+  teacher: icon('teacher', { sw: 1.6 }),
+  site: icon('site', { sw: 1.6 }),
+  sheet: icon('sheet', { sw: 1.6 }),
+  bridge: icon('bridge', { sw: 1.6 }),
+  db: icon('db', { sw: 1.6 }),
+  board: icon('board', { sw: 1.6 }),
 };
 const ST = [
   { k: 'teacher', name: 'المعلّم', small: 'يسجّل كعادته', who: 'معلّم الحلقة', when: 'لحظة التسميع', head: 'يختار الطالب ويسجّل حفظه ومراجعته', body: 'لا يتغيّر عليه شيء: الشاشة نفسها، والأزرار نفسها. يختار الحلقة والطالب، ثم السورة والآيات والدرجة، وسماع الشيخ والحقيبة.', data: 'أحمد علي بلال — حفظ الناس ١–٦ بدرجة ٣٠' },
@@ -58,9 +61,12 @@ document.querySelector('.hero').insertAdjacentHTML('beforeend', `<div class="her
   <circle class="pulse" cx="210" cy="210" r="120" stroke-width="1.5"/><circle class="pulse p2" cx="210" cy="210" r="120" stroke-width="1.5"/>
   <circle class="ring-l" cx="210" cy="210" r="170"/><circle class="ring-l" cx="210" cy="210" r="96" style="stroke-dasharray:2 5"/>
   <circle class="travel" r="6" fill="var(--gold)"/>
-  <g class="orbit">${pos.map(([x, y], i) => `<g transform="translate(${x - 27} ${y - 27})"><g class="sat"><rect width="54" height="54" rx="16" fill="var(--surface)" stroke="${i === 5 ? 'var(--gold)' : 'var(--line-2)'}" stroke-width="1.5"/><g transform="translate(13 13) scale(1.17)" stroke="${i === 5 ? 'var(--gold)' : 'var(--teal-l)'}">${I[icons[i]].replace('<svg viewBox="0 0 24 24"', '<svg width="24" height="24" viewBox="0 0 24 24"')}</g></g></g>`).join('')}</g>
+  <g class="orbit">${pos.map(([x, y], i) => `<g transform="translate(${x - 27} ${y - 27})"><g class="sat"><rect width="54" height="54" rx="16" fill="var(--surface)" stroke="${i === 5 ? 'var(--gold)' : 'var(--line-2)'}" stroke-width="1.5"/><g transform="translate(13 13) scale(1.17)" stroke="${i === 5 ? 'var(--gold)' : 'var(--teal-l)'}"><g fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${iconG(icons[i])}</g></g></g></g>`).join('')}</g>
   <image href="${document.documentElement.dataset.theme === 'dark' ? '../assets/riyadah-mark-dark.svg' : '../assets/riyadah-mark.svg'}" x="150" y="155" width="120" height="110"/>
 </svg></div>`);
+// حركةٌ خاملة: تستيقظ أيقونات المدار واحدةً بعد أخرى كما تفعل أيقونات تيليجرام
+{ const sats = [...document.querySelectorAll('.hero-art [data-tg]')]; let k = 0;
+  setInterval(() => { if (!document.hidden) tgPlay(sats[k++ % sats.length], 'switch'); }, 1700); }
 
 const row = $('#flowRow');
 row.innerHTML = '<div class="rail" id="rail"></div>' + ST.map((s, i) => `<button class="node${i === 5 ? ' goal' : ''}" role="listitem" data-i="${i}"><span class="ic">${I[s.k]}</span><b>${s.name}</b><small>${s.small}</small></button>`).join('');
@@ -88,6 +94,7 @@ $('#play').onclick = async () => {
         $('#rail').style.width = `${(i / (nodes.length - 1)) * 84}%`;
     await new Promise((r) => setTimeout(r, i ? 820 : 420));
     nodes.forEach((n, j) => n.classList.toggle('lit', j === i));
+    tgPlay(nodes[i].querySelector('[data-tg]'), 'switch');
     if (i) nodes[i - 1].classList.add('done');
     card(i); blip(520 + i * 70);
     await new Promise((r) => setTimeout(r, 700));

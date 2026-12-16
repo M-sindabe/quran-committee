@@ -235,3 +235,14 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .empty .e-ic { width: 40px; height: 40px; color: var(--primary); margin: 0 auto 8px; display: block; background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: 14px; padding: 8px; }
 .row { transition: background .2s; }
 .page-head h1 { display: flex; align-items: center; }
+
+/* ---------- أيقوناتٌ متحرّكة على طريقة تيليجرام (js/tg-icons.js) ---------- */
+.tg, .tg [data-k] { transform-box: fill-box; transform-origin: center; }
+svg.tg { overflow: visible; }
+.tg [data-k="sunG"], [data-theme="dark"] .tg [data-k="moonG"] { display: none; }
+[data-theme="dark"] .tg [data-k="sunG"] { display: inline; }
+.tg [data-k="mute"], [aria-pressed="false"] .tg [data-k="w1"], [aria-pressed="false"] .tg [data-k="w2"] { display: none; }
+[aria-pressed="false"] .tg [data-k="mute"] { display: inline; }
+.icon-btn { transition: transform .45s cubic-bezier(.3,1.6,.5,1), border-color .2s; }
+.icon-btn:active { transform: scale(.86); transition-duration: .08s; }
+.icon-btn:hover .tg { color: var(--primary); }
