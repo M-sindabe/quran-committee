@@ -4,7 +4,7 @@ import { GRADES } from './config.js';
 import { buildContext, evaluate, summarize, tally, todayISO, addDays, weekday, recPoints } from './metrics.js';
 import { esc, $, fmtDate, fmtDateFull, fmtShort, fmtHijri, pct, pill, track, countLabel, STUDENTS, DAYS } from './ui.js';
 
-const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
+const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي وأ. عمر الجلاد', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
 const P = new URLSearchParams(location.search);
 const root = $('#report');
 $('#print').onclick = () => print();

@@ -199,7 +199,7 @@ function liveState(on, who = '') {
 async function connect() {
   try {
     const me = code && (await api.whoami(code));
-    if (!me || !['admin', 'viewer'].includes(me.role)) { $('#gateMini').hidden = false; liveState(false); return; }
+    if (!me || !['admin', 'viewer', 'supervisor'].includes(me.role)) { $('#gateMini').hidden = false; liveState(false); return; }
     $('#gateMini').hidden = true;
     const snap = await api.snapshot(code);
     offset = Date.parse(snap.server_time) - Date.now();

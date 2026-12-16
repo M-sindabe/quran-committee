@@ -12,7 +12,7 @@ const app = $('#app');
 // النسخة المستقلّة (مجلد ahdaf/): لكل حلقةٍ رابطها ورمزها، ولا صلة لها بلوحة اللجنة
 const SOLO = document.body.dataset.solo === '1';
 const BASE = SOLO ? '../' : '';
-const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
+const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي وأ. عمر الجلاد', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
 const qs = new URLSearchParams(location.search);
 let H = SOLO ? +qs.get('h') || 0 : 0;
 const K = () => `qc.ahdaf.${H}`;
@@ -30,7 +30,7 @@ async function boot() {
   if (!code) return gate();
   try {
     const d = await api.formLoad(code);
-    if (SOLO && d.me.role === 'teacher' && d.me.grade !== H) {
+    if (SOLO && d.me.role !== 'admin' && d.me.grade !== H) {
       codeStore.clear();
       return gate(`هذا الرمز لحلقة ${GRADES[d.me.grade].name}، لا لحلقة ${GRADES[H].name}.`, d.me.grade);
     }
@@ -77,7 +77,7 @@ function render() {
       <button class="icon-btn" id="out" title="خروج" aria-label="خروج">${icon('out', { size: 18, sw: 2 })}</button></div>` : '';
   app.innerHTML = `<div class="gwrap"${SOLO ? ` style="--gc: var(--g${g})"` : ''}>
     <div class="ghead${SOLO ? ' solo' : ''}"><img src="${mark()}" alt=""><div><h1>أهداف ${g ? 'حلقة ' + GRADES[g].name : 'الطلاب'}</h1>
-      <div class="muted">${SOLO ? `${HEADS[g]}، ${countLabel(list.length, ['طالب', 'طالبان', 'طلاب', 'طالبًا'])}` : esc(me.label)}${admin && !SOLO ? '، <a href="index.html">العودة إلى اللوحة</a>' : ''}</div></div>${tools}</div>
+      <div class="muted">${SOLO ? `${HEADS[g]}، ${countLabel(list.length, ['طالب', 'طالبان', 'طلاب', 'طالبًا'])}` : esc(me.label)}${(admin || me.role === 'supervisor') && !SOLO ? '، <a href="index.html">العودة إلى اللوحة</a>' : ''}</div></div>${tools}</div>
     ${guide(g)}
     ${list.length > 1 ? bulk(g) : ''}
     ${grades.map((gr) => `${grades.length > 1 ? `<h2 style="margin:26px 0 10px">حلقة ${GRADES[gr].name}</h2>` : '<div style="height:18px"></div>'}

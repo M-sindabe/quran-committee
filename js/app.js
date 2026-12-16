@@ -6,7 +6,7 @@ import { goalLoad, exceptionOf, reviewPages, REVIEW_MIN, hasLimits } from './ban
 import { buildContext, evaluate, tally, todayISO, recPoints, addDays, goalWindow } from './metrics.js';
 import { esc, $, $$, fmtDate, fmtDateFull, fmtShort, fmtHijri, pct, pill, track, gradeVar, toast, themeToggle, countLabel, DAYS, STUDENTS, PAGES } from './ui.js';
 
-const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
+const HEADS = { 1: 'أ. أحمد العمري', 2: 'أ. خالد الكديوي وأ. عمر الجلاد', 3: 'أ. مروان بانافع', 4: 'أ. محمد سندابي' };
 const S = { code: store.get(), me: null, data: null, Q: null, ctx: null, ev: new Map(), since: null, live: false, seen: new Set(), fresh: new Set() };
 const app = $('#app');
 
@@ -16,7 +16,7 @@ async function boot() {
   if (!S.code) return gate();
   try {
     S.me = await api.whoami(S.code);
-    if (!S.me || !['admin', 'viewer'].includes(S.me.role)) {
+    if (!S.me || !['admin', 'viewer', 'supervisor'].includes(S.me.role)) {
       if (S.me?.role === 'teacher') { location.href = 'goals.html'; return; }
       store.clear(); return gate('الرمز غير صحيح أو أُلغي.');
     }
@@ -88,7 +88,7 @@ function shell() {
     <a class="brand" href="#/" aria-label="الرئيسية"><img id="logo" src="assets/riyadah-mark.svg" alt=""><span><b>اللجنة القرآنية</b><small>فريق ريادة التطوعي</small></span></a>
     <nav class="nav" aria-label="الأقسام">
       <a href="#/">الرئيسية</a>${[1, 2, 3, 4].map((g) => `<a href="#/grade/${g}">${GRADES[g].name}</a>`).join('')}
-      <a href="#/alerts">التنبيهات</a><a href="#/reports">التقارير</a>${admin ? '<a href="#/settings">الإعدادات</a>' : ''}
+      <a href="#/alerts">التنبيهات</a><a href="#/reports">التقارير</a>${admin ? '<a href="#/settings">الإعدادات</a>' : ''}${S.me.role === 'supervisor' && S.me.grade ? `<a href="ahdaf/?h=${S.me.grade}">أهداف حلقتي</a>` : ''}
     </nav>
     <div class="tools"><span class="live" id="live"><i></i><span>متصل</span></span>
       <button class="icon-btn" id="theme" title="الوضع الداكن والفاتح" aria-label="بدّل الوضع الداكن والفاتح">${icon('theme', { size: 18, sw: 2 })}</button>
@@ -263,7 +263,7 @@ function studentPage(id) {
         <div style="display:grid;gap:8px;justify-items:end">${pill(e.status)}<span class="muted" style="font-size:14px">${esc(e.reason || '')}</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:end">
             <a class="btn sm" href="report.html?scope=student&id=${s.id}&period=week&d=${today()}&aud=parent" target="_blank" rel="noopener">تقرير ولي الأمر</a>
-            ${S.me.role === 'admin' ? `<a class="btn sm ghost" href="goals.html?student=${s.id}">${e.goal ? 'عدّل الهدف' : 'ضع هدفًا'}</a>` : ''}</div></div></div>
+            ${S.me.role === 'admin' || (S.me.role === 'supervisor' && S.me.grade === g) ? `<a class="btn sm ghost" href="goals.html?student=${s.id}">${e.goal ? 'عدّل الهدف' : 'ضع هدفًا'}</a>` : ''}</div></div></div>
       ${e.goal && e.target ? `<div style="margin-top:42px">${track(e, true)}</div>${kpis}` : ''}
     </section>
     ${e.goal && e.target ? `<section class="card" style="margin-top:16px"><h2>المنجز والمطلوب يومًا بيوم</h2>${progressChart(e)}
@@ -509,7 +509,7 @@ async function wireSettings() {
   $('#offList').onclick = (ev) => { const b = ev.target.closest('[data-rm]'); if (b) saveOff((S.data.off_days || []).filter((x) => x.day !== b.dataset.rm)); };
   $('#adds').onsubmit = async (ev) => { ev.preventDefault(); await A('student_add', { name: $('#sname').value.trim(), grade: +$('#sgrade').value }); toast('أُضيف الطالب'); refresh(true); };
   $$('[data-sid]').forEach((c) => (c.onchange = async () => { await A('student_active', { id: +c.dataset.sid, active: c.checked }); toast(c.checked ? 'أُعيد الطالب' : 'أُخفي الطالب'); refresh(true); }));
-  const roleName = { admin: 'المدير', viewer: 'ضيف', teacher: 'مسؤول حلقة' };
+  const roleName = { admin: 'المدير', viewer: 'ضيف', teacher: 'مسؤول حلقة', supervisor: 'مشرف ومعلّم' };
   async function codes() {
     const list = await A('list_codes');
     $('#codes').innerHTML = `<div class="table-wrap"><table class="log"><thead><tr><th>الاسم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>
