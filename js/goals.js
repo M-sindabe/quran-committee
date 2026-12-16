@@ -6,7 +6,7 @@ import { esc, $, $$, toast, countLabel, themeToggle } from './ui.js';
 import { icon, tgPlay } from './tg-icons.js';
 
 // نطاق مقترح للبدء (أسطر جديدة في الجلسة) — يُعاير بعد أول تقريرين. الأصل في METHOD.md
-const BAND = { 2: [3, 6], 3: [4, 8], 4: [5, 10] };
+const BAND = { 2: [3, 6], 3: [4, 8], 4: [5, 10] }; // للعرض في بطاقة الإرشاد
 const SESSIONS_PER_WEEK = 5;
 const app = $('#app');
 // النسخة المستقلّة (مجلد ahdaf/): لكل حلقةٍ رابطها ورمزها، ولا صلة لها بلوحة اللجنة
@@ -157,29 +157,85 @@ function read(el) {
   return out;
 }
 
-// تقدير الحمل في الجلسة، ومقارنته بالنطاق المقترح للصف
+// ---------- مساعد المعلّم: هل الهدف منطقي؟ ----------
+// نطاقاتٌ تقديرية لطالبٍ متوسط في حلقات المرحلة الأولية (تُعاير بعد أول تقريرين؛ والمعلّم أعرف بطالبه):
+//   حفظ جديد: أسطر في الجلسة. مراجعة لاختبار أجزاء: أوجه في الجلسة. القاعدة النورانية: صفحات في الأسبوع.
+const NEW_BAND = { 1: [2, 4], 2: [3, 6], 3: [4, 8], 4: [5, 10] };
+const REV_BAND = { 1: [0.5, 1], 2: [1, 2], 3: [1.5, 3], 4: [2, 4] };
+const QAIDA_BAND = [1, 3];
+const LEVELS = {
+  vlow: ['سهلٌ جدًّا', 'low', 'قد يتراخى الطالب ويضيع عليه وقتٌ يقدر أن يستثمره.'],
+  low: ['سهل', 'low', 'يناسب طالبًا ضعيفًا أو عائدًا بعد انقطاع.'],
+  ok: ['منطقي', 'ok', 'على قدر طالبٍ متوسط في صفّه.'],
+  high: ['صعب', 'high', 'يناسب طالبًا متميّزًا، ويحتاج متابعةً من البيت.'],
+  vhigh: ['صعبٌ جدًّا', 'high', 'الأغلب أن يتأخّر عنه الطالب فيُحبَط؛ خفّفه.'],
+};
+const levelOf = (x, [lo, hi]) => (x < lo * 0.6 ? 'vlow' : x < lo ? 'low' : x <= hi ? 'ok' : x <= hi * 1.5 ? 'high' : 'vhigh');
+const W = ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'];
+const toWeeks = (n) => (n === 1 ? 'أسبوعٍ واحد' : n === 2 ? 'أسبوعين' : n <= 10 ? `${fmtN(n)} أسابيع` : `${fmtN(n)} أسبوعًا`);
+const pagesTxt = (x) => (Number.isInteger(x) ? (x === 1 ? 'وجهٌ واحد' : x === 2 ? 'وجهان' : `${fmtN(x)} ${x <= 10 ? 'أوجه' : 'وجهًا'}`) : `${fmt1(x)} وجه`);
+const pagesTo = (x) => (Number.isInteger(x) ? (x === 1 ? 'وجهٍ واحد' : x === 2 ? 'وجهين' : `${fmtN(x)} ${x <= 10 ? 'أوجه' : 'وجهًا'}`) : `${fmt1(x)} وجه`);
+const endDate = (g) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  .format(new Date(addDays(g.start_date || todayISO(), g.weeks * 7 - 1) + 'T12:00:00Z'));
+
 function estimate(el, grade) {
   const g = read(el), box = $('[data-k="est"]', el);
   const sessions = g.weeks * SESSIONS_PER_WEEK;
-  let pages = 0, err = '';
-  if (g.goal_type === 'range') {
-    if (g.from_a > Q.ayahs(g.from_s) || g.to_a > Q.ayahs(g.to_s)) err = 'رقم الآية أكبر من آيات السورة';
-    else pages = wordsOf(Q, [recInterval(Q, g.from_s, g.from_a, g.to_s, g.to_a)]) / Q.wpp;
-  } else if (g.goal_type === 'pages') pages = g.pages;
-  else if (g.goal_type === 'juz') pages = wordsOf(Q, merge(g.juz_list.map((j) => Q.juzRange(j)))) / Q.wpp;
-  else if (g.goal_type === 'qaida') {
+  const say = (html) => { box.innerHTML = html; box.className = 'est'; };
+  if (!sessions) return say('<span class="muted">حدّد المدة ليظهر رأي المساعد</span>');
+
+  let amount = 0, perUnit = 0, band, unitText, perText, total, fixes = [];
+  if (g.goal_type === 'qaida') {
     const n = g.qaida_to - g.qaida_from + 1;
-    box.innerHTML = n > 0 && sessions ? `${countLabel(n, ['صفحة', 'صفحتان', 'صفحات', 'صفحةً'])} من القاعدة، نحو ${fmt1(n / sessions)} صفحة في الجلسة` : '<span class="muted">حدّد الصفحات والمدة</span>';
-    return;
+    if (!(n > 0)) return say('<span class="muted">حدّد صفحة البداية والنهاية</span>');
+    amount = n; perUnit = n / g.weeks; band = QAIDA_BAND;
+    total = countLabel(n, ['صفحة', 'صفحتان', 'صفحات', 'صفحةً']) + ' من القاعدة';
+    perText = `نحو <b>${fmt1(perUnit)}</b> صفحة في الأسبوع`;
+    unitText = `والمعتاد لطالب الأول من ${fmtN(band[0])} إلى ${fmtN(band[1])} صفحات في الأسبوع`;
+  } else {
+    let pages = 0;
+    if (g.goal_type === 'range') {
+      if (g.from_a > Q.ayahs(g.from_s) || g.to_a > Q.ayahs(g.to_s)) return say('<span style="color:var(--behind)">رقم الآية أكبر من آيات السورة</span>');
+      pages = wordsOf(Q, [recInterval(Q, g.from_s, g.from_a, g.to_s, g.to_a)]) / Q.wpp;
+    } else if (g.goal_type === 'pages') pages = g.pages;
+    else if (g.goal_type === 'juz') pages = wordsOf(Q, merge(g.juz_list.map((j) => Q.juzRange(j)))) / Q.wpp;
+    if (!pages) return say('<span class="muted">أكمل المقدار ليظهر رأي المساعد</span>');
+    amount = pages; total = g.goal_type === 'pages' ? pagesTxt(pages) : `نحو ${pagesTxt(Math.round(pages * 10) / 10)}`;
+    if (g.goal_type === 'juz') {
+      band = REV_BAND[grade]; perUnit = pages / sessions;
+      perText = `مراجعة نحو <b>${fmt1(perUnit)}</b> وجه في الجلسة استعدادًا للاختبار`;
+      unitText = `والمعتاد لطالب ${GRADES[grade].name} من ${fmt1(band[0])} إلى ${fmt1(band[1])} وجه`;
+    } else {
+      band = NEW_BAND[grade]; perUnit = (pages * 15) / sessions;
+      perText = `نحو <b>${fmt1(perUnit)}</b> سطرًا جديدًا في الجلسة`;
+      unitText = `والمعتاد لطالب ${GRADES[grade].name} من ${fmtN(band[0])} إلى ${fmtN(band[1])} أسطر`;
+    }
   }
-  if (err) { box.innerHTML = `<span style="color:var(--behind)">${err}</span>`; return; }
-  if (!pages || !sessions) { box.innerHTML = '<span class="muted">أكمل المقدار والمدة ليظهر التقدير</span>'; return; }
-  const lines = (pages * 15) / sessions;
-  const band = BAND[grade];
-  let lvl = '';
-  if (band) lvl = lines < band[0] ? '<span class="lvl low">أخفّ من المقترح</span>' : lines > band[1] ? '<span class="lvl high">أثقل من المقترح؛ تأكّد من واقعيته</span>' : '<span class="lvl ok">مناسب</span>';
-  box.innerHTML = `≈ ${fmt1(pages)} وجه في ${countLabel(g.weeks, ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'])}، نحو <b>${fmt1(lines)}</b> سطرًا جديدًا في الجلسة ${lvl}
-    <span class="muted">· ينتهي ${new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(addDays(g.start_date || todayISO(), g.weeks * 7 - 1) + 'T12:00:00Z'))}</span>`;
+  const lv = levelOf(perUnit, band), [name, tone, why] = LEVELS[lv];
+
+  // اقتراحات بنقرة: مدةٌ تجعل الحمل في منتصف المعتاد، أو مقدارٌ يناسب المدة (للأوجه والقاعدة)
+  if (lv !== 'ok') {
+    const mid = (band[0] + band[1]) / 2;
+    const perWeekMid = g.goal_type === 'qaida' ? mid : g.goal_type === 'juz' ? mid * SESSIONS_PER_WEEK : (mid * SESSIONS_PER_WEEK) / 15;
+    const weeks = Math.min(40, Math.max(2, Math.round(amount / perWeekMid)));
+    if (weeks !== g.weeks) fixes.push([`غيّر المدة إلى ${toWeeks(weeks)}`, 'weeks', weeks]);
+    if (g.goal_type === 'pages') { const p = Math.max(0.5, Math.round(perWeekMid * g.weeks * 2) / 2); if (p !== g.pages) fixes.push([`أو غيّر المقدار إلى ${pagesTo(p)}`, 'pages', p]); }
+    if (g.goal_type === 'qaida') { const to = g.qaida_from + Math.max(1, Math.round(perWeekMid * g.weeks)) - 1; if (to !== g.qaida_to) fixes.push([`أو اجعل النهاية صفحة ${fmtN(to)}`, 'qaida_to', to]); }
+  }
+  const longNote = g.weeks > 12 ? '<p class="as-note">المدة طويلة؛ الأهداف القصيرة (من أسبوعين إلى ثمانية) أسهل في المتابعة وأبعث على الحماس. قسّمه هدفين أو ثلاثة.</p>' : '';
+
+  box.className = `est assist ${tone}`;
+  box.innerHTML = `<div class="as-head"><span class="lvl ${tone}">${name}</span><b class="as-title">${lv === 'ok' ? 'هدفٌ منطقي' : lv.startsWith('v') ? `الهدف ${name}` : `الهدف ${name} قليلًا`}</b></div>
+    <p class="as-body">${total} في ${countLabel(g.weeks, W)}، أي ${perText}؛ ${unitText}. ${why}</p>
+    <p class="as-meta muted">ينتهي ${endDate(g)}</p>${longNote}
+    ${fixes.length ? `<div class="as-fix">${fixes.map(([t, k, v]) => `<button type="button" class="chip" data-fix="${k}" data-v="${v}">${t}</button>`).join('')}</div>` : ''}`;
+  box.onclick = (ev) => {
+    const b = ev.target.closest('[data-fix]'); if (!b) return;
+    const f = $(`[data-k="${b.dataset.fix}"]`, el); f.value = b.dataset.v;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!el.classList.contains('srow')) estimate(el, grade);
+    toast('عُدّل الهدف بحسب الاقتراح');
+  };
 }
 
 function wireRow(el) {

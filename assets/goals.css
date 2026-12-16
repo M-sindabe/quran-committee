@@ -40,3 +40,18 @@
 .gate .pc-n { margin-bottom: 10px; }
 .ghead.solo { border-bottom: 3px solid var(--gc); padding-bottom: 14px; }
 .ghead .gtools { margin-inline-start: auto; display: flex; gap: 8px; }
+
+/* ---------- مساعد المعلّم ---------- */
+.est.assist { display: block; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); border-inline-start: 4px solid var(--tone, var(--line-2)); background: color-mix(in srgb, var(--tone, transparent) 6%, var(--surface)); }
+.est.assist.ok { --tone: var(--ontrack); }
+.est.assist.low { --tone: var(--gold, #FBB00B); }
+.est.assist.high { --tone: var(--behind); }
+.as-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.as-title { font-size: 15px; color: var(--ink); }
+.as-body { margin: 0; line-height: 1.85; font-size: 14.5px; color: var(--ink-2); }
+.as-meta { margin: 2px 0 0; font-size: 13px; }
+.as-note { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.as-fix { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.as-fix .chip { border: 1px solid var(--tone); color: var(--ink); background: var(--surface); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: transform .4s cubic-bezier(.3,1.6,.5,1), background .2s; }
+.as-fix .chip:hover { background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
+.as-fix .chip:active { transform: scale(.95); transition-duration: .08s; }
